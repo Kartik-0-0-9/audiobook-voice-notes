@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audiobook Voice Notes: free, works offline</title>
+<meta name="description" content="Free, offline audiobook player for blind and low-vision students, with voice notes in the margin.">
+<meta name="theme-color" content="#0b2a4a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main" data-i18n="skipToMain">Skip to main content</a>
+
+<header class="topbar">
+  <h1 class="app-title"><span data-i18n="appName">Audiobook Voice Notes</span> <span class="app-sub" data-i18n="appTagline">free, works offline</span></h1>
+  <nav id="mainnav" data-i18n-aria="navLabel" aria-label="Main">
+    <ul>
+      <li><button type="button" data-nav="library"><span aria-hidden="true" class="ico">📚</span> <span data-i18n="navLibrary">Library</span></button></li>
+      <li><button type="button" data-nav="player"><span aria-hidden="true" class="ico">▶</span> <span data-i18n="navPlayer">Player</span></button></li>
+      <li><button type="button" data-nav="notes"><span aria-hidden="true" class="ico">🎙</span> <span data-i18n="navNotes">Notes</span></button></li>
+      <li><button type="button" data-nav="settings"><span aria-hidden="true" class="ico">⚙</span> <span data-i18n="navSettings">Settings</span></button></li>
+    </ul>
+  </nav>
+</header>
+
+<div id="banner" class="banner" hidden>
+  <p id="banner-text" role="alert"></p>
+  <div id="banner-actions" class="banner-actions"></div>
+  <button type="button" id="banner-close" class="btn secondary" data-i18n="close">Close</button>
+</div>
+
+<main id="main" tabindex="-1">
+  <noscript><p>This app needs JavaScript. Please turn on JavaScript in your browser.</p></noscript>
+  <p id="loading" data-i18n="loading">Loading…</p>
+  <!-- Short messages, shown for sighted and low-vision students. Screen readers hear them from the status region instead. -->
+  <p id="status-visible" class="status-visible" aria-hidden="true"></p>
+
+  <!-- LIBRARY -->
+  <section id="view-library" class="view" hidden aria-labelledby="h-library">
+    <h2 id="h-library" tabindex="-1" data-i18n="libraryTitle">Library</h2>
+    <div id="continue-box"></div>
+    <p><button type="button" id="btn-add-files" class="btn big primary"><span aria-hidden="true" class="ico">＋</span> <span data-i18n="addFiles">Add audio files</span></button></p>
+    <input type="file" id="file-input" multiple hidden
+      accept="audio/*,.mp3,.m4a,.m4b,.aac,.ogg,.oga,.opus,.wav,.flac,.webm,.zip,application/zip">
+    <p class="hint" data-i18n="addFilesHint">You can choose many MP3 files at once, or one DAISY zip file from NCERT.</p>
+    <div id="book-list"></div>
+    <section class="card" aria-labelledby="h-get">
+      <h3 id="h-get" data-i18n="getBooksTitle">Where to get NCERT audiobooks</h3>
+      <p data-i18n="getBooksText">This app does not include any books. NCERT's Central Institute of Educational Technology (CIET) gives free audio books for students with special needs. Download a book there, then add it here.</p>
+      <ul class="links">
+        <li><a href="https://ciet.ncert.gov.in/daisy" target="_blank" rel="noopener" data-i18n="linkDaisy">CIET-NCERT DAISY audio books (official website, opens in a new tab)</a></li>
+        <li><a href="https://epathshala.ncert.gov.in/" target="_blank" rel="noopener" data-i18n="linkEpathshala">ePathshala, NCERT's official site and app (opens in a new tab)</a></li>
+      </ul>
+      <p class="hint" data-i18n="getBooksZipHint">DAISY books come as zip files. You can add a zip file here directly. Books in RAR format must be opened with a file manager app first, and then you add the MP3 files.</p>
+    </section>
+  </section>
+
+  <!-- IMPORT -->
+  <section id="view-import" class="view" hidden aria-labelledby="h-import">
+    <h2 id="h-import" tabindex="-1" data-i18n="importTitle">Add audio files</h2>
+    <p id="import-summary"></p>
+    <form id="import-form" novalidate>
+      <fieldset>
+        <legend data-i18n="importWhere">Add the files to which book?</legend>
+        <div class="choice"><input type="radio" name="target" id="target-new" value="new" checked><label for="target-new" data-i18n="importNewBook">A new book</label></div>
+        <div class="choice" id="target-existing-wrap"><input type="radio" name="target" id="target-existing" value="existing"><label for="target-existing" data-i18n="importExistingBook">A book already in my library</label></div>
+      </fieldset>
+      <div id="import-existing" class="field" hidden>
+        <label for="import-book" data-i18n="chooseBook">Choose the book</label>
+        <select id="import-book"></select>
+      </div>
+      <div id="import-new">
+        <div class="field">
+          <label for="book-title" data-i18n="bookTitle">Book name</label>
+          <input id="book-title" type="text" autocomplete="off" required>
+        </div>
+        <div class="field">
+          <label for="book-class" data-i18n="bookClass">Class</label>
+          <select id="book-class"></select>
+        </div>
+        <div class="field">
+          <label for="book-subject" data-i18n="bookSubject">Subject</label>
+          <select id="book-subject"></select>
+        </div>
+        <div class="field">
+          <label for="book-language" data-i18n="bookLanguage">Language</label>
+          <select id="book-language"></select>
+        </div>
+      </div>
+      <h3 data-i18n="importOrder">Chapter order</h3>
+      <p class="hint" data-i18n="importOrderHint">The files will be added in this order. You can change the order later on the book page.</p>
+      <ol id="import-list" class="plain-list"></ol>
+      <div class="field" id="import-progress-wrap" hidden>
+        <label for="import-progress" data-i18n="importing">Adding files</label>
+        <progress id="import-progress" max="100" value="0"></progress>
+      </div>
+      <p class="actions">
+        <button type="submit" class="btn big primary" id="btn-import-go" data-i18n="importGo">Add files</button>
+        <button type="button" class="btn secondary" id="btn-import-cancel" data-i18n="cancel">Cancel</button>
+      </p>
+    </form>
+  </section>
+
+  <!-- BOOK -->
+  <section id="view-book" class="view" hidden aria-labelledby="h-book">
+    <h2 id="h-book" tabindex="-1"></h2>
+    <p id="book-details"></p>
+    <div class="actions wrap">
+      <button type="button" class="btn big primary" id="btn-book-play"></button>
+      <button type="button" class="btn" id="btn-book-notes" data-i18n="bookNotes">Notes in this book</button>
+      <button type="button" class="btn" id="btn-book-edit" data-i18n="editBook" aria-expanded="false" aria-controls="book-edit-form">Edit book details</button>
+      <button type="button" class="btn" id="btn-book-add" data-i18n="addMoreFiles">Add more files</button>
+      <button type="button" class="btn" id="btn-book-arrange" aria-pressed="false" data-i18n="arrangeChapters">Change chapter order</button>
+    </div>
+    <form id="book-edit-form" class="card" hidden novalidate>
+      <h3 data-i18n="editBook">Edit book details</h3>
+      <div class="field"><label for="edit-title" data-i18n="bookTitle">Book name</label><input id="edit-title" type="text" autocomplete="off"></div>
+      <div class="field"><label for="edit-class" data-i18n="bookClass">Class</label><select id="edit-class"></select></div>
+      <div class="field"><label for="edit-subject" data-i18n="bookSubject">Subject</label><select id="edit-subject"></select></div>
+      <div class="field"><label for="edit-language" data-i18n="bookLanguage">Language</label><select id="edit-language"></select></div>
+      <p class="actions"><button type="submit" class="btn primary" data-i18n="save">Save</button> <button type="button" class="btn secondary" id="btn-edit-cancel" data-i18n="cancel">Cancel</button></p>
+    </form>
+    <h3 id="h-chapters" data-i18n="chapters">Chapters</h3>
+    <ol id="chapter-list" class="item-list" aria-labelledby="h-chapters"></ol>
+    <input type="file" id="replace-input" hidden accept="audio/*,.mp3,.m4a,.m4b,.aac,.ogg,.oga,.opus,.wav,.flac,.webm">
+    <details class="card danger-zone">
+      <summary data-i18n="moreBookActions">Free up space or delete this book</summary>
+      <p data-i18n="freeSpaceText">Removing the audio frees up space but keeps all your notes. Add the same files again later and your notes come back.</p>
+      <p><button type="button" class="btn" id="btn-book-remove-audio" data-i18n="removeAudioKeepNotes">Remove audio, keep my notes</button></p>
+      <p><button type="button" class="btn danger" id="btn-book-delete" data-i18n="deleteBook">Delete book and its notes</button></p>
+    </details>
+  </section>
+
+  <!-- PLAYER -->
+  <section id="view-player" class="view" hidden aria-labelledby="h-player">
+    <h2 id="h-player" tabindex="-1" data-i18n="playerTitle">Player</h2>
+    <div id="player-empty">
+      <p data-i18n="playerEmpty">No book is open. Choose a book in the library.</p>
+      <p><button type="button" class="btn big" data-nav="library" data-i18n="goToLibrary">Go to library</button></p>
+    </div>
+    <div id="player-main" hidden>
+      <p id="np-book" class="np-book"></p>
+      <p id="np-chapter" class="np-chapter"></p>
+      <p class="np-time" aria-hidden="true"><span id="np-time">0:00</span> <span aria-hidden="true">/</span> <span id="np-duration">0:00</span></p>
+      <div class="field seek-field">
+        <label for="seek" data-i18n="seekLabel">Position in chapter</label>
+        <input type="range" id="seek" min="0" max="0" step="10" value="0">
+      </div>
+
+      <div class="transport" role="group" data-i18n-aria="playbackControls" aria-label="Playback controls">
+        <button type="button" class="btn tbtn" id="btn-prev"><span aria-hidden="true" class="ico">⏮</span><span data-i18n="prevChapter">Previous chapter</span></button>
+        <button type="button" class="btn tbtn" id="btn-back"><span aria-hidden="true" class="ico">⟲</span><span data-i18n="back10">Back 10 seconds</span></button>
+        <button type="button" class="btn tbtn play" id="btn-play"><span aria-hidden="true" class="ico" id="play-ico">▶</span><span id="play-label">Play</span></button>
+        <button type="button" class="btn tbtn" id="btn-fwd"><span aria-hidden="true" class="ico">⟳</span><span data-i18n="fwd10">Forward 10 seconds</span></button>
+        <button type="button" class="btn tbtn" id="btn-next"><span aria-hidden="true" class="ico">⏭</span><span data-i18n="nextChapter">Next chapter</span></button>
+      </div>
+
+      <div id="note-panel" class="card note-panel" hidden>
+        <p id="note-panel-text"></p>
+        <div class="actions">
+          <button type="button" class="btn big" id="btn-skip-note" data-i18n="skipNote">Skip note</button>
+          <button type="button" class="btn" id="btn-replay-note" data-i18n="replayNote">Replay note</button>
+        </div>
+      </div>
+
+      <button type="button" class="btn record" id="btn-record"><span aria-hidden="true" class="ico rec-dot">●</span><span id="record-label">Record a note</span></button>
+      <p id="rec-timer" class="rec-timer" aria-hidden="true"></p>
+      <button type="button" class="btn secondary cancel-rec" id="btn-cancel-record" hidden data-i18n="cancelRecording">Cancel, do not save this note</button>
+
+      <div class="actions wrap">
+        <button type="button" class="btn" id="btn-bookmark"><span aria-hidden="true" class="ico">🔖</span> <span data-i18n="addBookmark">Add bookmark here</span></button>
+        <button type="button" class="btn" id="btn-where"><span aria-hidden="true" class="ico">ⓘ</span> <span data-i18n="whereAmI">Where am I?</span></button>
+      </div>
+
+      <div id="pending-notes"></div>
+
+      <div class="field inline">
+        <label for="speed" data-i18n="speed">Speed</label>
+        <select id="speed"></select>
+      </div>
+      <div class="field inline">
+        <label for="sleep" data-i18n="sleepTimer">Sleep timer</label>
+        <select id="sleep"></select>
+        <span id="sleep-status" class="hint"></span>
+      </div>
+      <div class="choice switch">
+        <input type="checkbox" id="auto-notes">
+        <label for="auto-notes" data-i18n="autoNotes">Play my notes automatically when I reach them</label>
+      </div>
+    </div>
+  </section>
+
+  <!-- NOTES -->
+  <section id="view-notes" class="view" hidden aria-labelledby="h-notes">
+    <h2 id="h-notes" tabindex="-1" data-i18n="notesTitle">Notes</h2>
+    <div class="field inline">
+      <label for="notes-filter" data-i18n="notesShow">Show notes from</label>
+      <select id="notes-filter"></select>
+    </div>
+    <p id="notes-count"></p>
+    <div id="notes-list"></div>
+    <section aria-labelledby="h-deleted" id="deleted-section" hidden>
+      <h3 id="h-deleted" data-i18n="recentlyDeleted">Recently deleted</h3>
+      <p class="hint" data-i18n="recentlyDeletedHint">Deleted notes stay here for 30 days. You can bring them back.</p>
+      <ul id="deleted-list" class="item-list"></ul>
+    </section>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="view-settings" class="view" hidden aria-labelledby="h-settings">
+    <h2 id="h-settings" tabindex="-1" data-i18n="settingsTitle">Settings</h2>
+
+    <div class="field"><label for="set-language" data-i18n="setLanguage">Language / भाषा</label>
+      <select id="set-language"><option value="en">English</option><option value="hi" lang="hi">हिन्दी (Hindi)</option></select></div>
+    <div class="field"><label for="set-theme" data-i18n="setTheme">Colours</label><select id="set-theme"></select></div>
+    <div class="field"><label for="set-size" data-i18n="setTextSize">Text size</label><select id="set-size"></select></div>
+
+    <fieldset class="card">
+      <legend data-i18n="setNotesGroup">Voice notes</legend>
+      <div class="choice switch"><input type="checkbox" id="set-auto-notes"><label for="set-auto-notes" data-i18n="autoNotes">Play my notes automatically when I reach them</label></div>
+      <div class="choice switch"><input type="checkbox" id="set-beep"><label for="set-beep" data-i18n="setBeep">Play a short beep before each note</label></div>
+      <div class="choice switch"><input type="checkbox" id="set-resume"><label for="set-resume" data-i18n="setResume">Continue the book after I save a note</label></div>
+      <div class="choice switch"><input type="checkbox" id="set-announce"><label for="set-announce" data-i18n="setAnnounce">Speak short messages, like "Note saved"</label></div>
+    </fieldset>
+
+    <section class="card" aria-labelledby="h-backup">
+      <h3 id="h-backup" data-i18n="backupTitle">Backup</h3>
+      <p data-i18n="backupText">Save all your notes, bookmarks and book details in one file. Keep it on Google Drive, a pen drive or a computer. The audio books themselves are not included.</p>
+      <p><button type="button" class="btn" id="btn-backup" data-i18n="backupSave">Save backup file</button></p>
+      <p id="share-wrap" hidden><button type="button" class="btn" id="btn-backup-share" data-i18n="backupShare">Share backup file</button></p>
+      <p><button type="button" class="btn" id="btn-restore" data-i18n="restore">Restore from backup file</button></p>
+      <input type="file" id="restore-input" hidden accept=".json,application/json">
+    </section>
+
+    <section class="card" aria-labelledby="h-storage">
+      <h3 id="h-storage" data-i18n="storageTitle">Storage on this device</h3>
+      <p id="storage-text"></p>
+      <p id="persist-text"></p>
+      <p><button type="button" class="btn" id="btn-persist" data-i18n="persistAsk">Ask the browser to keep my files safe</button></p>
+    </section>
+
+    <section class="card" aria-labelledby="h-help">
+      <h3 id="h-help" data-i18n="helpTitle">Help</h3>
+      <ul class="links">
+        <li><a href="help.html" data-i18n="helpGuide">Setup guide, written to be listened to</a></li>
+      </ul>
+      <h4 data-i18n="shortcutsTitle">Keyboard shortcuts</h4>
+      <p class="hint" data-i18n="shortcutsHint">These work when you are not typing in a box. NVDA users: press NVDA plus Space first to switch to focus mode.</p>
+      <ul id="shortcut-list" class="plain-list"></ul>
+      <h4 data-i18n="aboutTitle">About</h4>
+      <p data-i18n="aboutText">Audiobook Voice Notes is free and open source software (MIT licence). It has no ads, no login and no tracking. Your books and notes never leave this device unless you save a backup. It is not made by NCERT.</p>
+      <p id="version-text" class="hint"></p>
+    </section>
+  </section>
+</main>
+
+<div id="undo-bar" class="undo-bar" hidden>
+  <p id="undo-text"></p>
+  <button type="button" class="btn primary" id="undo-btn" data-i18n="undo">Undo</button>
+  <button type="button" class="btn secondary" id="undo-close" data-i18n="close">Close</button>
+</div>
+
+<div id="sr-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<audio id="book-audio" preload="metadata"></audio>
+<audio id="note-audio" preload="auto"></audio>
+</body>
+</html>
